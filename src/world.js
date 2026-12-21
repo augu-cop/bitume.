@@ -8,7 +8,7 @@ import {addAirport,addBase,addPorts,ZONES} from './airdata.js';
 const PIET=[887,944,970,972,974,976,978,979,981,983,984,1108,977].map(i=>D.E[i]);D.E=D.E.filter(e=>!PIET.includes(e));addAirport(D);addBase(D);addPorts(D);
 export {D};
 export const X0=-2120,Z0=-1330,RW=4000,RH=2650;let R8,WAT;
-export const isWater=(x,z)=>{const i=x-X0|0,j=z-Z0|0;return i<0||j<0||i>=RW||j>=RH||WAT[j*RW+i]==1};export const isDeck=(x,z)=>isWater(x,z)&&ttype(x,z)!=0;export const WL=-4.5;
+export const WB={X0:-2120,Z0:-1330,RW:4000,RH:2650};export const isWater=(x,z)=>{const i=x-X0|0,j=z-Z0|0;return i<0||j<0||i>=RW||j>=RH||WAT[j*RW+i]==1};export const isDeck=(x,z)=>isWater(x,z)&&ttype(x,z)!=0;export const WL=-4.5;
 export const N=D.N.map(p=>V(p[0],p[1])),E=D.E.map(e=>({a:e[0],b:e[1],w:e[2],n:D.names[e[3]],real:e[4]})),ADJ=N.map(()=>[]),PLZ={};
 E.forEach((e,i)=>{e.len=dist(N[e.a],N[e.b]);ADJ[e.a].push(i);ADJ[e.b].push(i)});D.plaza.forEach(p=>PLZ[p[0]]={R:p[1],r:p[2],k:p[3]});
 export const T={};for(const k in D.T)T[k]=V(...D.T[k]);
