@@ -146,12 +146,12 @@ export function build(scene,prog){raster();M=mats();dressShopMat(M.shop);{const 
  const PG=propGeo();M.cloth=new THREE.MeshStandardMaterial({roughness:.9,side:2});
  const glowG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);const[gc,gx]=canvas(128,128),gr=gx.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.42)');gr.addColorStop(1,'rgba(255,255,255,0)');gx.fillStyle=gr;gx.fillRect(0,0,128,128);M.softTex=tex(gc,false,false);
  M.pool=new THREE.MeshBasicMaterial({map:M.softTex,color:0xffa757,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,opacity:0,fog:false});
- M.leaf=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:2,map:MX.feuil||leafTex(),alphaTest:.4});{const uT={value:0};M.leaf.userData.uT=uT;M.leaf.alphaToCoverage=true;M.leaf.onBeforeCompile=q=>{q.uniforms.uT=uT;q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;varying float vHv;').replace('#include <begin_vertex>',`#include <begin_vertex>
-vHv=.5;
+ M.leaf=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:2,map:MX.feuil||leafTex(),alphaTest:.4});{const uT={value:0},uH={value:0};M.leaf.userData.uT=uT;M.leaf.userData.uH=uH;M.leaf.alphaToCoverage=true;M.leaf.onBeforeCompile=q=>{q.uniforms.uT=uT;q.uniforms.uH=uH;q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;varying float vHv;').replace('#include <begin_vertex>',`#include <begin_vertex>
+vHv=.97;
 #ifdef USE_INSTANCING
 {vec3 iw=instanceMatrix[3].xyz;vHv=fract(sin(dot(iw.xz,vec2(12.9898,78.233)))*43758.5);float hg=max(position.y-2.4,0.)*.35,ph=uT*1.25+iw.x*.21+iw.z*.17;transformed.x+=(sin(ph)*.05+sin(uT*4.7+position.x*2.3+position.z*1.7)*.02)*hg;transformed.z+=(cos(ph*.8)*.04+cos(uT*5.3+position.y*2.1)*.02)*hg;transformed.y+=sin(uT*6.1+position.x*3.1+position.z*2.7)*.014*hg;}
 #endif
-`);q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying float vHv;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(.9,1.03,.88),vec3(1.1,1.,.82),vHv);').replace('#include <opaque_fragment>',`
+`);q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying float vHv;uniform float uH;').replace('#include <color_fragment>','#include <color_fragment>\nif(uH>.5&&vHv<.86)discard;diffuseColor.rgb*=mix(vec3(.9,1.03,.88),vec3(1.1,1.,.82),vHv);').replace('#include <opaque_fragment>',`
 #if NUM_DIR_LIGHTS>0
 {vec3 Ld=directionalLights[0].direction;float sh=1.;
 #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
