@@ -16,12 +16,12 @@ Ne réécris pas un fichier entier pour un petit changement : l'autre travaille 
   - `game.js` : boucle principale, joueur, caméra, menus, sauvegarde (`localStorage`, clé `bitume1`), rendu et post-traitement.
   - `world.js` : génération de la ville (rues, immeubles, arbres, lampadaires). `photo.js` : matières photo des façades et fenêtres. `close.js` : détails proches (vitrines, reflets).
   - `env.js` : ciel, nuages, soleil, eau, météo. `cine.js` : reflets écran, rayons de soleil, flou de mouvement, halo. `ssao.js` : occlusion ambiante. `glow.js` : halos des réverbères.
-  - `inside.js` : intérieurs (bar, boutique, appart, casino, armurerie…). `people.js`, `bodies.js` : passants. `dogs.js` : chiens en laisse.
+  - `inside.js` : intérieurs (bar, boutique, appart, casino, armurerie…). `people.js`, `bodies.js` : passants. `dogs.js` : chiens en laisse. `terrasses.js` : clients assis aux terrasses. `rel.js` : relations avec Mado, Inès, Rachid et Valmont (panneau Contacts du menu Pause). `snow.js` : flocons (neige au sol dans `cine.js`).
   - `cars.js`, `realcars.js`, `carmodels.js` : véhicules. `craft.js`, `airport.js`, `ports.js`, `base.js` : avions, aéroport, ports, base militaire.
   - `missions.js`, `acte2.js`, `goals.js` : histoire et missions. `monuments.js`, `eiffel.js`, `repere.js`, `statues.js`, `quartiers.js` : monuments et quartiers.
 - `index.src.html` : page, HUD, menus (Échap = pause). `build.mjs` en tire `dist/index.html`.
 - `dist/` : fichiers statiques (modèles, textures, voitures garées, statues). `dist/bitume.js` et `dist/index.html` sont générés : ne pas les committer.
-- `conv/` : scripts de préparation hors ligne (Blender `bpy`, meshoptimizer). Ils lisent des sources qui ne sont pas dans le dépôt ; leurs résultats sont déjà dans `dist/`.
+- `conv/` : scripts de préparation hors ligne (`autos.py` + `autos_reel.py` : carrosseries, `parc.js` : voitures garées) (Blender `bpy`, meshoptimizer). Ils lisent des sources qui ne sont pas dans le dépôt ; leurs résultats sont déjà dans `dist/`.
 - `tests/` : tests navigateur (Playwright + swiftshader).
 
 ## Construire et tester
@@ -33,6 +33,8 @@ node tests/t5.mjs              # missions + perf (triangles)
 node tests/f2.mjs              # test au hasard : doit finir par "erreurs 0"
 node tests/q2.mjs              # bouton Débloquer
 node tests/gx.mjs nom          # captures dans shots/ (rue, coucher de soleil, Seine, nuit)
+node tests/v5.mjs "v4,v26"     # planche de véhicules (shots/z.jpg)
+node tests/neige.mjs, seine.mjs, degats.mjs, rel.mjs   # neige, Seine, dégâts, contacts
 ```
 Lance-les depuis la racine du dépôt, un seul à la fois (ils utilisent le port 8123). Si Playwright ne trouve pas de navigateur : `npx playwright install chromium`. `window.BITUME` expose l'état du jeu pour les tests (`G`, `step`, `render`, `tp`, `inside`, `quality`…).
 
