@@ -10,18 +10,21 @@ let pT=-99,dead=false;export function probeTick(scene,ren,pos,q,force){if(q<1||G
  if(force)face=5;if(face==5){/* on ne lit jamais la texture qu'on est en train de dessiner */const t=cubeRT;cubeRT=backRT;backRT=t;uG.env.value=cubeRT.texture;uG.on.value=1;probeEnv=probeEnv?pm.fromCubemap(cubeRT.texture,probeEnv):pm.fromCubemap(cubeRT.texture);for(const m of carM())m.envMap=probeEnv.texture}face=(face+1)%6}
 export const killProbe=()=>{dead=true;uG.on.value=0;for(const m of carM())m.envMap=null};let hideList=()=>[];export const setHide=f=>hideList=f;
 // ===== verre réfléchissant =====
-export const glassMat=(o={})=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:o.side||THREE.FrontSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{...uG,k:{value:o.k||1},tint:{value:new THREE.Vector3(...(o.tint||[.02,.03,.035]))},ta:{value:o.ta??.1}},
- vertexShader:`varying vec3 w,n;varying vec2 u;void main(){u=uv;mat4 m=modelMatrix;
+export const glassMat=(o={})=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:o.side||THREE.FrontSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{...uG,k:{value:o.k||1},tint:{value:new THREE.Vector3(...(o.tint||[.02,.03,.035]))},ta:{value:o.ta??.1},crk:{value:o.crk||new THREE.Vector4()}},
+ vertexShader:`varying vec3 w,n,lp;varying vec2 u;void main(){u=uv;lp=position;mat4 m=modelMatrix;
 #ifdef USE_INSTANCING
 m=m*instanceMatrix;
 #endif
 vec4 p=m*vec4(position,1.);w=p.xyz;n=normalize(mat3(m)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`,
- fragmentShader:`uniform samplerCube env;uniform vec3 pp,tint,fog;uniform float on,k,ta,nt;varying vec3 w,n;varying vec2 u;
+ fragmentShader:`uniform samplerCube env;uniform vec3 pp,tint,fog;uniform float on,k,ta,nt;uniform vec4 crk;varying vec3 w,n,lp;varying vec2 u;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){vec3 N=normalize(n),Vv=normalize(w-cameraPosition);if(dot(N,Vv)>0.)N=-N;vec2 q=w.xy+w.zy;N=normalize(N+vec3(ns(q*1.3)-.5,ns(q*1.1+9.)-.5,ns(q*1.2+4.)-.5)*.012);vec3 r=reflect(Vv,N);
  // correction de parallaxe : la rue d'en face est à une vingtaine de mètres
  float c=max(dot(-Vv,N),0.);vec3 hit=w+r*22.;vec3 d=normalize(hit-pp);vec3 e=textureCube(env,d).rgb;e=min(e,vec3(6.));vec3 sky=mix(vec3(.32,.4,.5),vec3(.012,.014,.022),nt);e=mix(sky,e,on);
- float F=(.055+.945*pow(1.-c,4.2))*k;F=clamp(F*1.5,0.,.92);float dirt=ns(w.xy*6.+w.zy*6.)*.03*smoothstep(.75,1.,abs(u.y-.5)*2.);float a=clamp(F+ta+dirt,0.,1.);gl_FragColor=vec4(e*F+tint*ta+vec3(.3)*dirt*(1.-nt*.8),a);}`});
+ float F=(.055+.945*pow(1.-c,4.2))*k;F=clamp(F*1.5,0.,.92);float dirt=ns(w.xy*6.+w.zy*6.)*.03*smoothstep(.75,1.,abs(u.y-.5)*2.);float a=clamp(F+ta+dirt,0.,1.);vec3 col=e*F+tint*ta+vec3(.3)*dirt*(1.-nt*.8);
+ if(crk.w>0.){vec3 v=lp-crk.xyz;float r=length(v),an=atan(v.y,v.x+v.z*.7);float jn=ns(vec2(an*3.,r*9.))*.5;float sp=1.-smoothstep(.0,.035,abs(fract(an*1.43+jn*.35+h(vec2(floor(an*1.43+jn*.35),3.))*.3)-.5)*2.-.975+r*.015);
+  float rg=1.-smoothstep(.0,.06,abs(fract(r*5.5+jn*.4)-.5)*2.-.9);float m=max(sp,rg*smoothstep(.0,.25,r))*smoothstep(crk.w,crk.w*.35,r)+smoothstep(.07,.0,r)*.8;m=clamp(m,0.,1.);col=mix(col,vec3(.75,.78,.8)*(.35+.65*(1.-nt*.85)),m*.7);a=max(a,m*.65);}
+ gl_FragColor=vec4(col,a);}`});
 // matière d'intérieur de vitrine : s'illumine la nuit
 const litMat=(o,m)=>{const q=new THREE.MeshStandardMaterial({vertexColors:true,...o});q.onBeforeCompile=s=>{s.uniforms.lit=uG.lit;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float lz;').replace('#include <begin_vertex>','#include <begin_vertex>\nlz=position.z;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float lz;uniform float lit;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.83,.62)*lit*smoothstep(-.02,-.22,lz)*(1.-.28*smoothstep(-1.2,-3.4,lz));')};return q};
 // bois peint : veinage, coups de pinceau, bas défraîchi, arêtes éclaircies
