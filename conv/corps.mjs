@@ -1,0 +1,4 @@
+import fs from 'fs';import {MeshoptSimplifier as MS} from '../node_modules/meshoptimizer/meshopt_simplifier.module.js';await MS.ready;MS.useExperimentalFeatures=true;
+const f='dist/people/bodies.json',D=JSON.parse(fs.readFileSync(f));const dec=(s,T)=>{const b=Buffer.from(s,'base64');return new T(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))};
+for(const k in D.av){const a=D.av[k],P=dec(a.p,Int16Array),I=dec(a.i0,Uint16Array),U=dec(a.u,Uint16Array),V=new Float32Array(P.length),uv=new Float32Array(U.length);for(let i=0;i<P.length;i++)V[i]=P[i]/14000;for(let i=0;i<U.length;i++)uv[i]=U[i]/65535;const ix=new Uint32Array(I);let[r]=MS.simplifyWithAttributes(ix,V,3,uv,2,[.6,.6],null,1500*3,.06,[]);if(r.length>2200*3)[r]=MS.simplify(ix,V,3,1600*3,.08,['Permissive']);a.i2=Buffer.from(new Uint16Array(r).buffer).toString('base64');console.log(k,I.length/3,r.length/3)}
+fs.writeFileSync(f,JSON.stringify(D));
