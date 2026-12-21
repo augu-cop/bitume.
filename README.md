@@ -3,7 +3,7 @@
 Jeu en monde ouvert dans Paris, fait avec Claude.
 
 ## Jouer
-Le jeu est en ligne sur la page GitHub Pages du dépôt (Settings → Pages affiche l'adresse). Il se met à jour tout seul environ 2 minutes après chaque amélioration.
+Le jeu est en ligne ici : **https://augu-cop.github.io/bitume./** Il se met à jour tout seul environ 2 minutes après chaque amélioration.
 
 Ta progression est enregistrée dans ton navigateur. Pour la passer d'une version du jeu à une autre : Échap → **Copier ma sauvegarde**, puis dans l'autre version Échap → **Coller une sauvegarde**.
 
