@@ -9,10 +9,11 @@ SRC,OUT=sys.argv[1],sys.argv[2]
 # id: couleur linéaire, rugosité, métal
 PAL=['paint','glass','hl','tl','black_matte','black_plastic','grey_plastic','chrome','satin','steel','mirror','plate_w','plate_b','plate_k','amber','lens_amber','lens_red','white_lamp','tire','rim','rim_black','disc','wood','paint2','seat1','seat2','seat3','screen','lens_clear','livery1','livery2','livery3']
 ID={k:i for i,k in enumerate(PAL)}
-M={'Body':'paint','Body_Glass':'glass','Black_Matte':'black_matte','Black_Plastic':'black_plastic','Grey_Plastic':'grey_plastic','Chrome':'chrome','Chrome_Satin':'satin','Steel':'steel','Mirror_Glass':'mirror','License_Plate_White':'plate_w','License_Plate_Blue':'plate_b','License_Plate_Black':None,'Lamp_White':'hl','Lamp_Red':'tl','Lamp_Amber':'amber','Lens_Amber':'lens_amber','Lens_Red':'lens_red','Lens_Clear':'lens_clear','Tire':'tire','Steel_Wheel':'rim','Rim_Black':'rim_black','Wood_Trim':'wood','Paint_White':'paint2'}
+M={'Body':'paint','Body_Glass':'glass','Black_Matte':'black_matte','Black_Plastic':'black_plastic','Grey_Plastic':'grey_plastic','Chrome':'chrome','Chrome_Satin':'satin','Steel':'steel','Mirror_Glass':'mirror','License_Plate_White':'plate_w','License_Plate_Blue':'plate_b','License_Plate_Black':None,'Lamp_White':'hl','Lamp_Red':'tl','Lamp_Amber':'amber','Lens_Amber':'lens_amber','Lens_Red':'lens_red','Lens_Clear':'lens_clear','Tire':'tire','Steel_Wheel':'rim','Rim_Black':'rim_black','Wood_Trim':'wood','Paint_White':'paint2','Headliner':'grey_plastic','Seat_Fabric':'seat1','Leather_Black':'seat2','Reflector':'satin','Reflector_Red':'lens_red','Lens_Smoked':'black_plastic','Lamp_Amber_Smoked':'amber','Brake_Disc':'disc','Brake_Caliper':'livery2','Metal':'steel','Headlight_Housing':'satin','Taillight_Housing':'lens_red','White_Plastic':'plate_w','Wood':'wood','Interior':'black_plastic','Interior_Panel':'grey_plastic','Rim':'rim','Badge_Red':None,'Badge_White':None,'Logo_Red':None,'Wheel_Badge':None,'Aluminium':'satin','Black_Gloss':'black_plastic','Black_Rubber':'black_matte','Black_Trim':'black_plastic','Body_Alt':'paint','Body_Alt_2':'paint','Body_Mirror':'paint','Body_Plastic':'black_plastic','Caliper':'livery2','Carbon':'black_matte','Chassis_Black':'black_matte','Dark_Metal':'steel','Garnish_Silver':'satin','Glass':'glass','Interior_Grey':'grey_plastic','Lamp_Amber_Clear':'amber','Lamp_Projector':'hl','Lamp_Red_Dark':'tl','Leather_Beige':'seat3','License_Plate_Backing':'black_plastic','License_Plate_Frame':'black_plastic','Light_Grey_Plastic':'grey_plastic','Metal_Dark':'steel','Mirror':'mirror','Pixel_Clear':'lens_clear','Pixel_Trim':'black_plastic','Plastic':'black_plastic','Reflector_Amber':'lens_amber','Rim_Aero':'rim','Rim_Dark':'rim_black','Rim_Gray':'rim','Rim_Machined':'rim','Rim_Metal':'rim','Rim_Plastic':'rim_black','Rim_Steel':'rim','Rim_White':'rim','Wheel_Rim':'rim','Tire_Side':'tire','Tire_Tread':'tire','Trim_Grey':'grey_plastic','White_Matte':'paint2'}
 CC={'Mechanical':'black_matte','Glass':'glass','Interior 1':'black_matte','Floormat':'black_matte','Hardware':'satin','Interior 3':'seat1','Interior 2':'black_plastic','Dashboard':'screen','License':None,'Paint 2':'black_plastic','Paint 1':'paint','Panel Sides':'black_plastic','Signallight':'amber','Brakelight':'tl','Headlight':'hl','Mirror':'mirror','Rim1':'rim','Rim2':'rim_black','Brake':'livery2','Disc':'disc','Tire':'tire'}
 GL=['paint','glass','hl','tl','dark','cab','w','lens']
 REAR=[]
+DEC=False
 def clean():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 def group(mat,cab):
@@ -30,6 +31,12 @@ def load(f,cc=False):
             if n in('License Plate','Engine') : continue
             if n.startswith('Interior') and any(k in n for k in('Pedal','Emblem')): continue
         elif wh and n!='Wheel_0_0': continue
+        if DEC and not cc:
+            if n.startswith('Brake_Caliper'):continue
+            t=sum(len(p.vertices)-2 for p in o.data.polygons)
+            bud=8000 if n in('Body','Exterior_Static') else 1500 if n.startswith('Interior') else 1800 if wh else 300 if n.startswith('Steering') else 550 if n.startswith('Door') else 900 if n.startswith('Lamp_Housing') or n.startswith('Frontlights') else 250 if n.startswith('Mirror') else 700 if n=='Body_Glass' else 10**6 if n.startswith('Light_') or n.startswith('License') else 900
+            if t>bud:
+                bpy.context.view_layer.objects.active=o;m=o.modifiers.new('d','DECIMATE');m.ratio=bud/t;m.use_collapse_triangulate=True
         if not cc and n.startswith('Light_License'): continue
         bpy.context.view_layer.objects.active=o
         if cc:
@@ -53,6 +60,33 @@ def load(f,cc=False):
             S.append((n,6 if wh else group(m,cab2),ID[m],[co[i] for i in t.vertices],[(N@Vector(cn[l].vector)).normalized() for l in t.loops]))
         e.to_mesh_clear()
     return S
+def strip_badges(T):
+    """retire les logos : petits îlots plats, centrés, à l'avant et à l'arrière (toutes matières sauf peinture, vitres, feux, plaques)"""
+    keep={ID[k] for k in('glass','hl','tl','plate_w','plate_b','plate_k','lens_red','lens_clear','lens_amber','amber','tire','rim','rim_black','disc')}
+    C=[i for i,t in enumerate(T) if t[2] not in keep and t[1]!=6]
+    if not C:return T
+    zs=[p[2] for t in T for p in t[3]];z0,z1=min(zs),max(zs);L=z1-z0
+    par={}
+    def f(a):
+        while par.setdefault(a,a)!=a:par[a]=par[par[a]];a=par[a]
+        return a
+    key=lambda p:(round(float(p[0]),3),round(float(p[1]),3),round(float(p[2]),3))
+    for i in C:
+        k=[key(p) for p in T[i][3]];r=f(k[0])
+        for q in k[1:]:par[f(q)]=r
+    G={}
+    for i in C:G.setdefault(f(key(T[i][3][0])),[]).append(i)
+    drop=set()
+    for g,I in G.items():
+        P=np.array([p for i in I for p in T[i][3]]);lo,hi=P.min(0),P.max(0);c=(lo+hi)/2;sz=hi-lo
+        if sz[0]<.42 and sz[1]<.3 and sz[2]<.2 and abs(c[0])<.12 and not any(T[i][0].startswith('License') for i in I) and (c[2]>z1-L*.14 or c[2]<z0+L*.14) and len(I)>6:drop.update(I)
+    sm={ID[k] for k in('chrome','satin','steel','black_matte','grey_plastic','mirror')}
+    for i,t in enumerate(T):
+        if t[1]==6 or t[2] not in sm or t[0].startswith('License'):continue
+        P=np.array(t[3]);c=P.mean(0);ar=np.linalg.norm(np.cross(P[1]-P[0],P[2]-P[0]))/2
+        if abs(c[0])<.11 and (ar<3e-4 or (ar<.004 and max(abs(P[:,0]))<.12 and t[2] in (ID['chrome'],ID['satin']))) and (c[2]>z1-L*.1 or c[2]<z0+L*.1) and .35<c[1]<1.6:drop.add(i)
+    print('  logos retirés :',len(drop),'triangles',flush=True)
+    return [t for i,t in enumerate(T) if i not in drop]
 def to_game(S,flip=False):
     R=[]
     for n,g,m,P,Q in S:
